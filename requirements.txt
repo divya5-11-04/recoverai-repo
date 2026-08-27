@@ -1,0 +1,10 @@
+pandas
+numpy
+scikit-learn
+joblib
+matplotlib
+
+# optional, only needed if using the real (non-mock) providers:
+# razorpay
+# anthropic
+# pytest
