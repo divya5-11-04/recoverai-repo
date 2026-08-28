@@ -1,0 +1,4 @@
+{
+  "best_model": "logistic_regression",
+  "selection_metric": "pr_auc (validation split)"
+}
