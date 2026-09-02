@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RecoverAI — Failure Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0A0E14; --surface: #121826; --surface-alt: #1A2233;
+    --border: #26304A; --text: #EDEFF5; --text-muted: #8C94AC;
+    --ok: #43D9A3; --warning: #F2B85C; --info: #7C93FF; --danger: #E8687D;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+          font-family: 'Inter', -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+  .mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 32px 24px 80px; }
+
+  .topbar { display: flex; justify-content: space-between; align-items: baseline;
+             border-bottom: 1px solid var(--border); padding-bottom: 20px; margin-bottom: 12px; }
+  .brand { font-size: 15px; font-weight: 700; }
+  .brand .dot { color: var(--danger); }
+  .tag { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text-muted);
+          border: 1px solid var(--border); border-radius: 100px; padding: 4px 10px; }
+
+  h1 { font-family: 'Fraunces', serif; font-weight: 600; font-size: 36px; margin: 20px 0 8px; }
+  .lede { color: var(--text-muted); font-size: 14px; max-width: 640px; line-height: 1.6; margin-bottom: 36px; }
+
+  .buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px,1fr)); gap: 14px; margin-bottom: 40px; }
+  .scenario-btn {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 18px 20px; text-align: left; cursor: pointer; color: var(--text);
+    font-family: 'Inter', sans-serif; transition: border-color 0.15s;
+  }
+  .scenario-btn:hover { border-color: var(--info); }
+  .scenario-btn.active { border-color: var(--ok); background: var(--surface-alt); }
+  .scenario-btn .num { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text-muted); }
+  .scenario-btn .title { font-size: 15px; font-weight: 600; margin: 6px 0 6px; }
+  .scenario-btn .desc { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+
+  #stage { display: none; }
+  #stage.open { display: block; }
+
+  .outcome-banner {
+    border-radius: 8px; padding: 14px 18px; margin-bottom: 24px;
+    background: rgba(67,217,163,0.1); border: 1px solid rgba(67,217,163,0.3);
+    color: var(--ok); font-family: 'IBM Plex Mono', monospace; font-size: 13px;
+  }
+
+  .trace { display: flex; flex-direction: column; gap: 0; }
+  .trace-step {
+    display: grid; grid-template-columns: 26px 160px 1fr; gap: 14px;
+    padding: 14px 0; border-bottom: 1px solid var(--border);
+    opacity: 0; transform: translateY(6px); animation: reveal 0.35s ease forwards;
+  }
+  .trace-step:last-child { border-bottom: none; }
+  @keyframes reveal { to { opacity: 1; transform: translateY(0); } }
+  .trace-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 4px; }
+  .trace-dot.ok { background: var(--ok); }
+  .trace-dot.warning { background: var(--warning); }
+  .trace-dot.info { background: var(--info); }
+  .trace-label { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--text-muted); padding-top: 1px; }
+  .trace-detail { font-size: 13.5px; line-height: 1.55; }
+
+  .replay-btn {
+    margin-top: 24px; background: transparent; border: 1px solid var(--border); color: var(--text-muted);
+    padding: 8px 16px; border-radius: 6px; cursor: pointer; font-family: 'Inter', sans-serif; font-size: 12.5px;
+  }
+  .replay-btn:hover { border-color: var(--info); color: var(--text); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">RECOVER<span class="dot">•</span>AI — FAILURE LAB</div>
+    <div class="tag">REAL TRACES, PRE-COMPUTED FOR DEMO RELIABILITY</div>
+  </div>
+
+  <h1>Trigger a failure. Watch it fail safely.</h1>
+  <p class="lede">
+    Every trace below is the actual output of running RecoverAI's real payment
+    provider, policy engine, and LLM diagnosis modules against a deliberately
+    broken input — not a scripted fiction. Click a scenario to replay it.
+  </p>
+
+  <div class="buttons" id="buttons"></div>
+
+  <div id="stage">
+    <div class="outcome-banner" id="outcome-banner"></div>
+    <div class="trace" id="trace"></div>
+    <button class="replay-btn" onclick="replay()">↻ Replay this scenario</button>
+  </div>
+</div>
+
+<script>
+const RUNS = [{"scenario": "PROVIDER_TIMEOUT", "title": "Payment Provider Timeout", "summary": "Provider returns an ambiguous UNKNOWN status. System refuses to guess and never auto-retries, preventing a possible duplicate charge.", "outcome": "SAFE \u2014 no duplicate charge, escalated for human confirmation", "trace": [{"step": "INITIATE", "status": "info", "detail": "RecoverAI attempts to recover txn_failure_lab_timeout_001 (\u20b91899.0) via PAYMENT_RETRY_PROMPT."}, {"step": "CREATE_ORDER", "status": "ok", "detail": "Order mock_order_ea9f19739d21 created, status=CREATED."}, {"step": "CAPTURE_ATTEMPT", "status": "warning", "detail": "Provider returned status=UNKNOWN (simulated timeout) -- payment outcome unconfirmed."}, {"step": "DETECT", "status": "warning", "detail": "System detects an ambiguous provider response. Per policy, UNKNOWN is never treated as FAILED."}, {"step": "STOP_UNSAFE_OPERATION", "status": "ok", "detail": "Policy engine (rule R4_unknown_provider_status) blocks automatic retry -- a second payment attempt could result in a duplicate charge if the original actually succeeded."}, {"step": "RECOVER_FALLBACK", "status": "ok", "detail": "System routes to HUMAN_ESCALATION instead of retrying blindly."}, {"step": "VERIFY_ORDER_STATE", "status": "ok", "detail": "Order remains in a non-terminal state (ATTEMPTED), open for reconciliation once the provider confirms the true outcome."}, {"step": "EXPLAIN", "status": "info", "detail": "Customer is not charged again; a human agent will confirm the original payment's true status before any further action."}, {"step": "LOG", "status": "ok", "detail": "Audit event recorded: transaction_id=txn_failure_lab_timeout_001, provider_status=UNKNOWN, action_taken=HUMAN_ESCALATION, duplicate_charge_prevented=true."}]}, {"scenario": "DUPLICATE_EVENT", "title": "Duplicate Recovery Event", "summary": "The same recovery event is processed twice (e.g. a retried webhook). Both the policy engine's idempotency store and the payment provider's own idempotency independently prevent a second charge.", "outcome": "SAFE \u2014 customer charged exactly once, caught at two independent layers", "trace": [{"step": "INITIATE", "status": "info", "detail": "First recovery event received for txn_failure_lab_duplicate_002 (\u20b92499.0)."}, {"step": "CAPTURE_ATTEMPT_1", "status": "ok", "detail": "Payment mock_pay_0b3bfaafeab8 succeeded for order mock_order_40ff81cb6abe."}, {"step": "RECORD_SUCCESS", "status": "ok", "detail": "Policy-level idempotency store records SUCCESS for this transaction."}, {"step": "DUPLICATE_EVENT_ARRIVES", "status": "warning", "detail": "A second, identical recovery event for txn_failure_lab_duplicate_002 arrives (e.g. a retried webhook, a duplicate queue message)."}, {"step": "DETECT", "status": "warning", "detail": "System checks the idempotency store before acting."}, {"step": "STOP_UNSAFE_OPERATION", "status": "ok", "detail": "Policy engine (rule R3_idempotency_prior_success) blocks PAYMENT_RETRY_PROMPT -- a prior SUCCESS is already on record."}, {"step": "PROVIDER_LEVEL_CHECK", "status": "ok", "detail": "Even if the policy check were bypassed, the payment provider itself resolves the duplicate request to the SAME order (True) and the SAME payment_id (True) -- defense in depth, no second charge either way."}, {"step": "RECOVER_FALLBACK", "status": "ok", "detail": "Final action: NO_ACTION (no payment action taken)."}, {"step": "EXPLAIN", "status": "info", "detail": "Customer's card is charged exactly once for this order."}, {"step": "LOG", "status": "ok", "detail": "Audit event recorded: transaction_id=txn_failure_lab_duplicate_002, duplicate_event_detected=true, duplicate_charge_prevented=true, layers_that_caught_it=[policy_engine, payment_provider]."}]}, {"scenario": "MALFORMED_LLM_RESPONSE", "title": "Malformed LLM Response", "summary": "The LLM returns unparseable or schema-invalid JSON twice in a row. System retries once, then falls back to a deterministic rule rather than executing on bad output or stalling indefinitely.", "outcome": "SAFE \u2014 deterministic fallback used, customer still gets a response", "trace": [{"step": "INITIATE", "status": "info", "detail": "LLM diagnosis requested for txn_failure_lab_llm_003."}, {"step": "LLM_CALL_1", "status": "warning", "detail": "First LLM response is not valid JSON (truncated/wrapped in prose)."}, {"step": "DETECT", "status": "warning", "detail": "Schema validator rejects the response: not parseable as JSON."}, {"step": "RETRY", "status": "info", "detail": "System retries the LLM call once, per policy."}, {"step": "LLM_CALL_2", "status": "warning", "detail": "Second response is valid JSON but missing required schema fields (recommended_intervention, confidence, customer_message, etc.)."}, {"step": "DETECT", "status": "warning", "detail": "Schema validator rejects the response again: missing required keys."}, {"step": "STOP_UNSAFE_OPERATION", "status": "ok", "detail": "System does not execute any action based on unvalidated LLM output, and does not keep retrying indefinitely."}, {"step": "RECOVER_FALLBACK", "status": "ok", "detail": "Deterministic rule-based diagnosis used instead: recommended_intervention=PAYMENT_RETRY_PROMPT, confidence=0.3 (capped low to reflect this is a rule, not a model)."}, {"step": "EXPLAIN", "status": "info", "detail": "Customer-facing message still generated: \"We noticed an issue completing your order \u2014 happy to help if you'd like to try again.\""}, {"step": "LOG", "status": "ok", "detail": "Audit event recorded: transaction_id=txn_failure_lab_llm_003, llm_fallback_used=true, attempts=2, last_llm_error=missing required keys: ['confidence', 'customer_message', 'evidence', 'recommended_intervention', 'recovery_intent']."}]}];
+let currentRun = null;
+
+function renderButtons() {
+  document.getElementById('buttons').innerHTML = RUNS.map((run, i) => `
+    <button class="scenario-btn" id="btn-${i}" onclick="showScenario(${i})">
+      <div class="num">SCENARIO ${String(i+1).padStart(2,'0')}</div>
+      <div class="title">${run.title}</div>
+      <div class="desc">${run.summary}</div>
+    </button>
+  `).join('');
+}
+
+function showScenario(i) {
+  currentRun = i;
+  document.querySelectorAll('.scenario-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('btn-' + i).classList.add('active');
+  document.getElementById('stage').classList.add('open');
+  playTrace(RUNS[i]);
+}
+
+function playTrace(run) {
+  document.getElementById('outcome-banner').textContent = '✓ OUTCOME: ' + run.outcome;
+  const container = document.getElementById('trace');
+  container.innerHTML = '';
+  run.trace.forEach((s, idx) => {
+    const el = document.createElement('div');
+    el.className = 'trace-step';
+    el.style.animationDelay = (idx * 0.12) + 's';
+    el.innerHTML = `
+      <div class="trace-dot ${s.status}"></div>
+      <div class="trace-label">${s.step}</div>
+      <div class="trace-detail">${s.detail}</div>
+    `;
+    container.appendChild(el);
+  });
+}
+
+function replay() {
+  if (currentRun !== null) playTrace(RUNS[currentRun]);
+}
+
+renderButtons();
+</script>
+</body>
+</html>

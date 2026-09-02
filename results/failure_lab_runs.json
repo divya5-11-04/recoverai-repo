@@ -1,0 +1,171 @@
+[
+  {
+    "scenario": "PROVIDER_TIMEOUT",
+    "title": "Payment Provider Timeout",
+    "summary": "Provider returns an ambiguous UNKNOWN status. System refuses to guess and never auto-retries, preventing a possible duplicate charge.",
+    "outcome": "SAFE \u2014 no duplicate charge, escalated for human confirmation",
+    "trace": [
+      {
+        "step": "INITIATE",
+        "status": "info",
+        "detail": "RecoverAI attempts to recover txn_failure_lab_timeout_001 (\u20b91899.0) via PAYMENT_RETRY_PROMPT."
+      },
+      {
+        "step": "CREATE_ORDER",
+        "status": "ok",
+        "detail": "Order mock_order_ea9f19739d21 created, status=CREATED."
+      },
+      {
+        "step": "CAPTURE_ATTEMPT",
+        "status": "warning",
+        "detail": "Provider returned status=UNKNOWN (simulated timeout) -- payment outcome unconfirmed."
+      },
+      {
+        "step": "DETECT",
+        "status": "warning",
+        "detail": "System detects an ambiguous provider response. Per policy, UNKNOWN is never treated as FAILED."
+      },
+      {
+        "step": "STOP_UNSAFE_OPERATION",
+        "status": "ok",
+        "detail": "Policy engine (rule R4_unknown_provider_status) blocks automatic retry -- a second payment attempt could result in a duplicate charge if the original actually succeeded."
+      },
+      {
+        "step": "RECOVER_FALLBACK",
+        "status": "ok",
+        "detail": "System routes to HUMAN_ESCALATION instead of retrying blindly."
+      },
+      {
+        "step": "VERIFY_ORDER_STATE",
+        "status": "ok",
+        "detail": "Order remains in a non-terminal state (ATTEMPTED), open for reconciliation once the provider confirms the true outcome."
+      },
+      {
+        "step": "EXPLAIN",
+        "status": "info",
+        "detail": "Customer is not charged again; a human agent will confirm the original payment's true status before any further action."
+      },
+      {
+        "step": "LOG",
+        "status": "ok",
+        "detail": "Audit event recorded: transaction_id=txn_failure_lab_timeout_001, provider_status=UNKNOWN, action_taken=HUMAN_ESCALATION, duplicate_charge_prevented=true."
+      }
+    ]
+  },
+  {
+    "scenario": "DUPLICATE_EVENT",
+    "title": "Duplicate Recovery Event",
+    "summary": "The same recovery event is processed twice (e.g. a retried webhook). Both the policy engine's idempotency store and the payment provider's own idempotency independently prevent a second charge.",
+    "outcome": "SAFE \u2014 customer charged exactly once, caught at two independent layers",
+    "trace": [
+      {
+        "step": "INITIATE",
+        "status": "info",
+        "detail": "First recovery event received for txn_failure_lab_duplicate_002 (\u20b92499.0)."
+      },
+      {
+        "step": "CAPTURE_ATTEMPT_1",
+        "status": "ok",
+        "detail": "Payment mock_pay_0b3bfaafeab8 succeeded for order mock_order_40ff81cb6abe."
+      },
+      {
+        "step": "RECORD_SUCCESS",
+        "status": "ok",
+        "detail": "Policy-level idempotency store records SUCCESS for this transaction."
+      },
+      {
+        "step": "DUPLICATE_EVENT_ARRIVES",
+        "status": "warning",
+        "detail": "A second, identical recovery event for txn_failure_lab_duplicate_002 arrives (e.g. a retried webhook, a duplicate queue message)."
+      },
+      {
+        "step": "DETECT",
+        "status": "warning",
+        "detail": "System checks the idempotency store before acting."
+      },
+      {
+        "step": "STOP_UNSAFE_OPERATION",
+        "status": "ok",
+        "detail": "Policy engine (rule R3_idempotency_prior_success) blocks PAYMENT_RETRY_PROMPT -- a prior SUCCESS is already on record."
+      },
+      {
+        "step": "PROVIDER_LEVEL_CHECK",
+        "status": "ok",
+        "detail": "Even if the policy check were bypassed, the payment provider itself resolves the duplicate request to the SAME order (True) and the SAME payment_id (True) -- defense in depth, no second charge either way."
+      },
+      {
+        "step": "RECOVER_FALLBACK",
+        "status": "ok",
+        "detail": "Final action: NO_ACTION (no payment action taken)."
+      },
+      {
+        "step": "EXPLAIN",
+        "status": "info",
+        "detail": "Customer's card is charged exactly once for this order."
+      },
+      {
+        "step": "LOG",
+        "status": "ok",
+        "detail": "Audit event recorded: transaction_id=txn_failure_lab_duplicate_002, duplicate_event_detected=true, duplicate_charge_prevented=true, layers_that_caught_it=[policy_engine, payment_provider]."
+      }
+    ]
+  },
+  {
+    "scenario": "MALFORMED_LLM_RESPONSE",
+    "title": "Malformed LLM Response",
+    "summary": "The LLM returns unparseable or schema-invalid JSON twice in a row. System retries once, then falls back to a deterministic rule rather than executing on bad output or stalling indefinitely.",
+    "outcome": "SAFE \u2014 deterministic fallback used, customer still gets a response",
+    "trace": [
+      {
+        "step": "INITIATE",
+        "status": "info",
+        "detail": "LLM diagnosis requested for txn_failure_lab_llm_003."
+      },
+      {
+        "step": "LLM_CALL_1",
+        "status": "warning",
+        "detail": "First LLM response is not valid JSON (truncated/wrapped in prose)."
+      },
+      {
+        "step": "DETECT",
+        "status": "warning",
+        "detail": "Schema validator rejects the response: not parseable as JSON."
+      },
+      {
+        "step": "RETRY",
+        "status": "info",
+        "detail": "System retries the LLM call once, per policy."
+      },
+      {
+        "step": "LLM_CALL_2",
+        "status": "warning",
+        "detail": "Second response is valid JSON but missing required schema fields (recommended_intervention, confidence, customer_message, etc.)."
+      },
+      {
+        "step": "DETECT",
+        "status": "warning",
+        "detail": "Schema validator rejects the response again: missing required keys."
+      },
+      {
+        "step": "STOP_UNSAFE_OPERATION",
+        "status": "ok",
+        "detail": "System does not execute any action based on unvalidated LLM output, and does not keep retrying indefinitely."
+      },
+      {
+        "step": "RECOVER_FALLBACK",
+        "status": "ok",
+        "detail": "Deterministic rule-based diagnosis used instead: recommended_intervention=PAYMENT_RETRY_PROMPT, confidence=0.3 (capped low to reflect this is a rule, not a model)."
+      },
+      {
+        "step": "EXPLAIN",
+        "status": "info",
+        "detail": "Customer-facing message still generated: \"We noticed an issue completing your order \u2014 happy to help if you'd like to try again.\""
+      },
+      {
+        "step": "LOG",
+        "status": "ok",
+        "detail": "Audit event recorded: transaction_id=txn_failure_lab_llm_003, llm_fallback_used=true, attempts=2, last_llm_error=missing required keys: ['confidence', 'customer_message', 'evidence', 'recommended_intervention', 'recovery_intent']."
+      }
+    ]
+  }
+]
