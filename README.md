@@ -80,7 +80,6 @@ data/            generated dataset + DATASET_CARD.md
 models/          trained model + EVALUATION.md
 results/         all reports, the dashboard, the Failure Lab, and every intermediate CSV
 
-CLAUDE_CONTEXT.md   single source of truth for status / architecture / known issues
 ```
 
 ## Running it
@@ -99,7 +98,8 @@ real, correct integration code — just not run in this sandbox):
 Everything else defaults to the Mock provider and runs standalone:
 
 ```bash
-pip install pandas numpy scikit-learn joblib matplotlib --break-system-packages
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
 
 python3 generate_dataset.py          # → data/
 python3 train_recovery_model.py      # → models/
