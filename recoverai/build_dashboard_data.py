@@ -99,7 +99,7 @@ def main():
 
     payload = {"summary": summary, "transactions": transactions}
 
-    with open(OUT_PATH, "w") as f:
+    with open(OUT_PATH, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2)
 
     print(json.dumps(summary, indent=2))

@@ -309,7 +309,7 @@ def main():
 
     # ---- save best model ----
     joblib.dump(best_model, f"{MODEL_DIR}/recovery_model.joblib")
-    with open(f"{MODEL_DIR}/model_choice.json", "w") as f:
+    with open(f"{MODEL_DIR}/model_choice.json", "w", encoding="utf-8") as f:
         json.dump({"best_model": best_model_name,
                     "selection_metric": "pr_auc (validation split)"}, f, indent=2)
 
@@ -416,7 +416,7 @@ would silently bias which intervention gets chosen.
   transaction fact — it only estimates a probability from those facts.
 """
 
-    with open(f"{MODEL_DIR}/EVALUATION.md", "w") as f:
+    with open(f"{MODEL_DIR}/EVALUATION.md", "w", encoding="utf-8") as f:
         f.write(report)
 
     print("\nWrote models/recovery_model.joblib, models/EVALUATION.md, models/predictions_test.csv")

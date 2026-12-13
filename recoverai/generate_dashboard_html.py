@@ -327,10 +327,10 @@ render();
 
 
 def main():
-    with open(f"{RESULTS_DIR}/dashboard_data.json") as f:
+    with open(f"{RESULTS_DIR}/dashboard_data.json", encoding="utf-8") as f:
         data = json.load(f)
     html = build_html(data)
-    with open(f"{RESULTS_DIR}/dashboard.html", "w") as f:
+    with open(f"{RESULTS_DIR}/dashboard.html", "w", encoding="utf-8") as f:
         f.write(html)
     print(f"Wrote {RESULTS_DIR}/dashboard.html ({len(html):,} bytes)")
 

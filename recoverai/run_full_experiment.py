@@ -46,11 +46,11 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from intervention_optimizer import (
+from .intervention_optimizer import (
     candidate_interventions, select_best, simulate_outcome, rule_based_choice,
     scenario_type, monetary_cost,
 )
-from policy_engine import evaluate_policy, IdempotencyStore
+from .policy_engine import evaluate_policy, IdempotencyStore
 
 DATA_DIR = "data"
 MODEL_DIR = "models"
@@ -278,7 +278,7 @@ and Day 2's report to answer "does the model actually work."
   project deliberately does not claim to have.
 """
 
-    with open(f"{RESULTS_DIR}/EXPERIMENT_RESULTS.md", "w") as f:
+    with open(f"{RESULTS_DIR}/EXPERIMENT_RESULTS.md", "w", encoding="utf-8") as f:
         f.write(report)
 
     print(json.dumps(summary, indent=2))

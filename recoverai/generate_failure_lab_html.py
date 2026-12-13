@@ -165,10 +165,10 @@ renderButtons();
 
 
 def main():
-    with open(f"{RESULTS_DIR}/failure_lab_runs.json") as f:
+    with open(f"{RESULTS_DIR}/failure_lab_runs.json", encoding="utf-8") as f:
         runs = json.load(f)
     html = build_html(runs)
-    with open(f"{RESULTS_DIR}/failure_lab.html", "w") as f:
+    with open(f"{RESULTS_DIR}/failure_lab.html", "w", encoding="utf-8") as f:
         f.write(html)
     print(f"Wrote {RESULTS_DIR}/failure_lab.html ({len(html):,} bytes)")
 

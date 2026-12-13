@@ -4,7 +4,12 @@ pytest-style test file (test_llm_diagnosis.py) is also provided for use
 wherever pytest is available."""
 
 import json
-from llm_diagnosis import diagnose, validate_diagnosis, SchemaValidationError, MockLLMProvider
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from recoverai.llm_diagnosis import diagnose, validate_diagnosis, SchemaValidationError, MockLLMProvider
 
 passed, failed = 0, 0
 

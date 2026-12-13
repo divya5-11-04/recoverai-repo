@@ -31,9 +31,9 @@ on a live server during the actual pitch).
 
 import json
 import time
-from payment_provider import MockPaymentProvider
-from policy_engine import evaluate_policy, IdempotencyStore
-from llm_diagnosis import diagnose, MockLLMProvider
+from .payment_provider import MockPaymentProvider
+from .policy_engine import evaluate_policy, IdempotencyStore
+from .llm_diagnosis import diagnose, MockLLMProvider
 
 
 def step(label: str, status: str, detail: str) -> dict:
@@ -236,7 +236,7 @@ def main():
         run_duplicate_event_scenario(),
         run_malformed_llm_scenario(),
     ]
-    with open("results/failure_lab_runs.json", "w") as f:
+    with open("results/failure_lab_runs.json", "w", encoding="utf-8") as f:
         json.dump(runs, f, indent=2)
 
     for run in runs:

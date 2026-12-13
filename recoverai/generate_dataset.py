@@ -478,7 +478,7 @@ python3 generate_dataset.py
 Deterministic given the fixed seed ({SEED}).
 """
 
-    with open(f"{OUT_DIR}/DATASET_CARD.md", "w") as f:
+    with open(f"{OUT_DIR}/DATASET_CARD.md", "w", encoding="utf-8") as f:
         f.write(card)
 
     print("Dataset generated:")

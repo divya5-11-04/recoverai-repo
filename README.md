@@ -59,17 +59,19 @@ second accuracy check.
 ## Repository layout
 
 ```
-generate_dataset.py            Day 1 — synthetic 12k-event dataset + chronological split
-train_recovery_model.py        Day 2 — baselines + recovery-probability model
-intervention_optimizer.py      Day 3 — expected-value intervention optimizer + simulator
-policy_engine.py                Day 4 — deterministic safety rules (R1–R8)
-payment_provider.py             Day 4 — PaymentProvider interface (Mock + Razorpay test-mode)
-llm_diagnosis.py                Day 5 — structured LLM diagnosis, schema validation, fallback
-build_dashboard_data.py         Day 5 — aggregates results into dashboard_data.json
-generate_dashboard_html.py      Day 5 — standalone merchant dashboard
-run_full_experiment.py          Day 6 — full-scale control/rule-based/RecoverAI comparison
-failure_lab.py                  Day 7 — runs 3 real failure scenarios end-to-end
-generate_failure_lab_html.py    Day 7 — standalone Failure Lab demo page
+recoverai/                     the package; run any step with `python -m recoverai <step>`
+  generate_dataset.py          synthetic 12k-event dataset + chronological split
+  train_recovery_model.py      baselines + recovery-probability model
+  intervention_optimizer.py    expected-value intervention optimizer + simulator
+  policy_engine.py             deterministic safety rules (R1-R8)
+  payment_provider.py          PaymentProvider interface (Mock + Razorpay test mode)
+  llm_diagnosis.py             structured LLM diagnosis, schema validation, fallback
+  build_dashboard_data.py      aggregates results into dashboard_data.json
+  generate_dashboard_html.py   standalone merchant dashboard
+  run_full_experiment.py       full-scale control / rule-based / RecoverAI comparison
+  failure_lab.py               3 failure scenarios run end to end
+  generate_failure_lab_html.py standalone Failure Lab page
+  __main__.py                  step runner
 
 tests/
   test_policy_and_payments.py   pytest suite: red-team scenarios 1,2,3,6,7 + R1/R6/R7/R8
@@ -84,39 +86,23 @@ results/         all reports, the dashboard, the Failure Lab, and every intermed
 
 ## Running it
 
-This was built and verified in a sandbox with **no network access**, so
-the dataset generation, model training, optimizer, policy engine, and
-Failure Lab all run and are verified with zero external dependencies.
-Two pieces need real network + credentials to actually execute (both are
-real, correct integration code — just not run in this sandbox):
+Everything except two integrations runs offline with the mock providers. Those two are written against the real SDKs but have not been run against the live services:
 
-- `payment_provider.RazorpayTestProvider` — needs `RAZORPAY_KEY_ID` /
-  `RAZORPAY_KEY_SECRET` (test-mode keys only) and `pip install razorpay`
-- `llm_diagnosis.AnthropicLLMProvider` — needs `ANTHROPIC_API_KEY` and
-  `pip install anthropic`
-
-Everything else defaults to the Mock provider and runs standalone:
+- `RazorpayTestProvider` needs `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` (test-mode keys only) and `pip install razorpay`
+- `AnthropicLLMProvider` needs `ANTHROPIC_API_KEY` and `pip install anthropic`
 
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements.txt pytest
 
-python3 generate_dataset.py          # → data/
-python3 train_recovery_model.py      # → models/
-python3 intervention_optimizer.py    # → results/intervention_decisions.csv
-python3 policy_engine.py             # → results/policy_checked_decisions.csv
-python3 build_dashboard_data.py      # → results/dashboard_data.json
-python3 generate_dashboard_html.py   # → results/dashboard.html  (open in a browser)
-python3 run_full_experiment.py       # → results/EXPERIMENT_RESULTS.md + charts
-python3 failure_lab.py               # → results/failure_lab_runs.json
-python3 generate_failure_lab_html.py # → results/failure_lab.html (open in a browser)
-
-# tests (no pytest available in this sandbox — run these directly):
-python3 tests/verify_policy_and_payments.py
-python3 tests/verify_llm_diagnosis.py
-# with pytest installed elsewhere:
-pytest tests/ -v
+python -m recoverai all          # dataset -> model -> optimizer -> policy -> dashboard -> experiment -> failure lab
+python -m recoverai --list       # individual steps, e.g. `python -m recoverai train`
+pytest -q                        # 18 tests (1 skipped without the anthropic SDK)
 ```
+
+Run from the repository root; outputs go to `data/`, `models/` and `results/`.
+
+**Reproducibility.** Data generation, logistic regression, the optimizer and the policy engine reproduce byte for byte. The random-forest rows in `models/EVALUATION.md` can move by about 0.005 between scikit-learn versions (checked with 1.10.0). The committed results come from the original run. The production model is logistic regression (ROC-AUC 0.788 on test), which is unaffected.
 
 ## Known limitations (say these before a panelist finds them)
 
@@ -128,7 +114,7 @@ pytest tests/ -v
    validation split; random forest edges it out on some test cuts. LR is
    used in production for explainability (real coefficients you can show
    a judge), not because it's decisively better.
-3. **Full-experiment leakage caveat.** The Day 6 business-scale run
+3. **Full-experiment leakage caveat.** The full-scale business run
    includes train-period events; the unbiased model metrics live in
    `models/EVALUATION.md` only.
 4. **RazorpayTestProvider.capture_payment is a stub.** It documents

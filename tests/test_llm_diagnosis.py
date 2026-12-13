@@ -6,7 +6,7 @@ Run: pytest test_llm_diagnosis.py -v
 
 import json
 import pytest
-from llm_diagnosis import diagnose, validate_diagnosis, SchemaValidationError, MockLLMProvider
+from recoverai.llm_diagnosis import diagnose, validate_diagnosis, SchemaValidationError, MockLLMProvider
 
 CTX = {"transaction_id": "t1", "payment_status": "FAILED", "failure_code": "NETWORK_ERROR",
        "amount": 1000.0, "retry_count": 0, "is_fraud_flagged": False}

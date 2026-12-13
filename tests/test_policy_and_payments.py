@@ -12,8 +12,8 @@ Run:
 """
 
 import pytest
-from policy_engine import evaluate_policy, IdempotencyStore
-from payment_provider import MockPaymentProvider
+from recoverai.policy_engine import evaluate_policy, IdempotencyStore
+from recoverai.payment_provider import MockPaymentProvider
 
 
 # ----------------------------------------------------------------------

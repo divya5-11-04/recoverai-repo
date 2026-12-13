@@ -4,8 +4,13 @@ sandbox (no network to pip install). Use test_policy_and_payments.py with
 real pytest wherever you have it available -- this file exists purely to
 prove the logic works right now."""
 
-from policy_engine import evaluate_policy, IdempotencyStore
-from payment_provider import MockPaymentProvider
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from recoverai.policy_engine import evaluate_policy, IdempotencyStore
+from recoverai.payment_provider import MockPaymentProvider
 
 passed, failed = 0, 0
 

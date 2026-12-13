@@ -398,7 +398,7 @@ trade-off a flat "always give a discount" policy would miss.
   audit trail and the dashboard's "why" drill-down (Day 5).
 """
 
-    with open(f"{RESULTS_DIR}/INTERVENTION_OPTIMIZER.md", "w") as f:
+    with open(f"{RESULTS_DIR}/INTERVENTION_OPTIMIZER.md", "w", encoding="utf-8") as f:
         f.write(report)
 
     print(json.dumps(summary, indent=2))
