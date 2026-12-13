@@ -34,6 +34,19 @@ The deterministic policy engine is the only thing that can *authorize* an
 action — this separation is enforced structurally, not by convention (see
 `policy_engine.py`).
 
+```mermaid
+flowchart LR
+    E[abandoned / failed checkout] --> M["recovery model<br/>P(recover)"]
+    E --> D[LLM diagnosis<br/>schema-validated, mock fallback]
+    M --> O["optimizer<br/>expected value per intervention"]
+    D --> O
+    O --> P{policy_engine<br/>rules R1-R8}
+    P -- blocked / downgraded --> H[human escalation or no action]
+    P -- allowed --> A[PaymentProvider<br/>idempotency key]
+    A --> V[provider-confirmed status]
+    V --> X[simulator + dashboard]
+```
+
 ## Results at a glance
 
 Full-scale experiment across all 5,936 abandoned/failed events in the
@@ -104,7 +117,7 @@ Run from the repository root; outputs go to `data/`, `models/` and `results/`.
 
 **Reproducibility.** Data generation, logistic regression, the optimizer and the policy engine reproduce byte for byte. The random-forest rows in `models/EVALUATION.md` can move by about 0.005 between scikit-learn versions (checked with 1.10.0). The committed results come from the original run. The production model is logistic regression (ROC-AUC 0.788 on test), which is unaffected.
 
-## Known limitations (say these before a panelist finds them)
+## Known limitations
 
 1. **RecoverAI's higher cost.** It spends ~12x more on interventions than
    the simple rule at test scale, because it escalates permanent-failure
