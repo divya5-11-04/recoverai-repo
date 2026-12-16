@@ -2,6 +2,10 @@
 
 **AI revenue-recovery system for the Razorpay AI Buildathon 2026 — Track 03: AI Revenue Recovery**
 
+![Demo: merchant dashboard and the failure lab replaying three injected failures (synthetic simulation)](docs/media/demo.gif)
+
+*Recorded from `results/dashboard.html` and `results/failure_lab.html` produced by `python -m recoverai all`.*
+
 > Controlled synthetic simulation. All revenue figures below come from a
 > 12,000-event synthetic dataset and a recovery simulator, not real
 > merchant data or production Razorpay activity. See each report for
